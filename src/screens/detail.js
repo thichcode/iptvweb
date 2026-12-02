@@ -1,6 +1,7 @@
 import { $, $$, imgSrc, store, switchScreen, sanitize, sanitizeAttr } from '../utils.js'
 import { fetchDetail } from '../api.js'
 import { getHist, isFav, toggleFav } from '../store.js'
+import { ICONS } from '../icons.js'
 
 function renderSkeletonDetail() {
   return `<div class="detail-layout">
@@ -30,7 +31,7 @@ export async function loadDetail(slug) {
   } catch (err) {
     console.error(err)
     container.innerHTML = `<div class="error-state">
-      <div class="error-icon">📡</div>
+      <div class="error-icon">${ICONS.wifiOff}</div>
       <div class="error-title">Không thể tải thông tin phim</div>
       <div class="error-hint">Vui lòng kiểm tra kết nối mạng và thử lại</div>
       <button class="retry-btn" onclick="location.reload()">Thử lại</button>
@@ -46,18 +47,18 @@ function renderDetail(movie, episodes) {
   store.epIdx = 0
 
   const poster = imgSrc(movie.poster_url || movie.thumb_url || movie.poster || movie.thumb)
-  const favStar = isFav(movie.slug) ? '★' : '☆'
+  const favIcon = isFav(movie.slug) ? ICONS.starFilled : ICONS.star
   const tags = [movie.year]
   if (Array.isArray(movie.country)) movie.country.forEach(c => tags.push(c.name))
   if (movie.quality) tags.push(movie.quality)
   if (movie.lang) tags.push(movie.lang)
   if (movie.time) tags.push(movie.time)
 
-  let html = `<div class="detail-split"><div class="detail-left"><div class="detail-hero"><div class="detail-layout"><div class="detail-poster" data-name="${sanitizeAttr(movie.name || '')}"><img src="${poster}" alt="${sanitizeAttr(movie.name || '')}" width="260" height="390" loading="lazy" onerror="this.style.display='none'"></div>`
+  let html = `<div class="detail-split"><div class="detail-left"><div class="detail-hero"><div class="detail-backdrop" style="background-image:url('${sanitizeAttr(poster)}')"></div><div class="detail-layout"><div class="detail-poster" data-name="${sanitizeAttr(movie.name || '')}"><img src="${poster}" alt="${sanitizeAttr(movie.name || '')}" width="260" height="390" loading="lazy" decoding="async" onerror="this.style.display='none'"></div>`
   html += `<div class="detail-info"><div class="detail-title-row">`
   html += `<h2>${sanitize(movie.name || '')}</h2>`
-  html += `<span class="fav-btn" data-slug="${sanitizeAttr(movie.slug || '')}" aria-label="Yêu thích">${favStar}</span></div>`
-  html += `<span class="fav-fab" data-slug="${sanitizeAttr(movie.slug || '')}" aria-label="Yêu thích">${favStar}</span>`
+  html += `<button class="fav-btn" data-slug="${sanitizeAttr(movie.slug || '')}" aria-label="Yêu thích">${favIcon}</button></div>`
+  html += `<button class="fav-fab" data-slug="${sanitizeAttr(movie.slug || '')}" aria-label="Yêu thích">${favIcon}</button>`
   if (tags.some(Boolean)) {
     html += '<div class="tags">' + tags.filter(Boolean).map(t => `<span>${sanitize(t)}</span>`).join('') + '</div>'
   }
@@ -116,8 +117,8 @@ export function handleDetailClick(e) {
     const slug = fav.dataset.slug
     if (slug) {
       toggleFav(slug, store.currentMovie)
-      const star = isFav(slug) ? '★' : '☆'
-      $$('.fav-btn, .fav-fab').forEach(el => { if (el.dataset.slug === slug) el.textContent = star })
+      const icon = isFav(slug) ? ICONS.starFilled : ICONS.star
+      $$('.fav-btn, .fav-fab').forEach(el => { if (el.dataset.slug === slug) el.innerHTML = icon })
     }
     return null
   }

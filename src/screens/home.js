@@ -2,6 +2,7 @@ import { $, $$, imgSrc, sanitize, sanitizeAttr, store } from '../utils.js'
 import { fetchMovies } from '../api.js'
 import { loadMovies } from '../data.js'
 import { getFavs, getHist } from '../store.js'
+import { ICONS } from '../icons.js'
 
 const HOME_ROWS = [
   { type: 'phim-moi-cap-nhat', label: 'Phim Mới Cập Nhật' },
@@ -36,18 +37,18 @@ function renderHeroCard(m, large = false) {
   const slug = sanitizeAttr(m.slug || '')
   if (large) {
     return `<div class="home-hero-main" data-slug="${slug}">
-      <img src="${thumb}" alt="${sanitizeAttr(m.name || '')}" loading="eager" onerror="this.style.display='none'">
+      <img src="${thumb}" alt="${sanitizeAttr(m.name || '')}" loading="eager" decoding="async" onerror="this.style.display='none'">
       <div class="home-hero-shade"></div>
       <div class="home-hero-copy">
         <h2>${title}</h2>
         <div class="home-hero-meta"><span>${year}</span><span>HD</span></div>
         <p>${sanitize(m.origin_name || 'Chọn để xem chi tiết phim.')}</p>
-        <div class="home-hero-actions"><button data-slug="${slug}">▶ Xem ngay</button><span>ⓘ Chi tiết</span></div>
+        <div class="home-hero-actions"><button data-slug="${slug}">${ICONS.play}<span>Xem ngay</span></button><span>${ICONS.info}<span>Chi tiết</span></span></div>
       </div>
     </div>`
   }
   return `<div class="home-hero-side" data-slug="${slug}">
-    <img src="${thumb}" alt="${sanitizeAttr(m.name || '')}" loading="lazy" onerror="this.style.display='none'">
+    <img src="${thumb}" alt="${sanitizeAttr(m.name || '')}" loading="lazy" decoding="async" onerror="this.style.display='none'">
     <div class="home-hero-side-copy"><h3>${title}</h3><p><span>${year}</span><span>HD</span></p></div>
   </div>`
 }

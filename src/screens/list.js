@@ -1,7 +1,8 @@
 import { $, $$, imgSrc, switchScreen, sanitize, sanitizeAttr } from '../utils.js'
-import { fetchMovies, fetchCategories, fetchCountries, getMovieLimit, isMobileViewport } from '../api.js'
+import { fetchMovies, fetchCategories, fetchCountries, getMovieLimit, isMobileViewport, getApiSource } from '../api.js'
 import { store, getFavs, getHist } from '../store.js'
 import { showKeyboard, hideKeyboard } from '../keyboard.js'
+import { ICONS } from '../icons.js'
 
 function renderSkeletonList(count = 6) {
   let html = '<div class="local-list">'
@@ -109,7 +110,7 @@ export async function loadMovieList(type, page, keyword, category, country) {
   } catch (err) {
     console.error(err)
     container.innerHTML = `<div class="error-state">
-      <div class="error-icon">📡</div>
+      <div class="error-icon">${ICONS.wifiOff}</div>
       <div class="error-title">Không kết nối được</div>
       <div class="error-hint">Vui lòng kiểm tra kết nối mạng và thử lại</div>
       <button class="retry-btn" onclick="window.location.reload()">Thử lại</button>
@@ -139,7 +140,7 @@ export async function loadCategories() {
   } catch (err) {
     console.error(err)
     container.innerHTML = `<div class="error-state">
-      <div class="error-icon">📡</div>
+      <div class="error-icon">${ICONS.wifiOff}</div>
       <div class="error-title">Không thể tải</div>
       <div class="error-hint">Vui lòng kiểm tra kết nối mạng và thử lại</div>
       <button class="retry-btn" onclick="window.location.reload()">Thử lại</button>
@@ -160,7 +161,7 @@ export async function loadCountries() {
   } catch (err) {
     console.error(err)
     container.innerHTML = `<div class="error-state">
-      <div class="error-icon">📡</div>
+      <div class="error-icon">${ICONS.wifiOff}</div>
       <div class="error-title">Không thể tải</div>
       <div class="error-hint">Vui lòng kiểm tra kết nối mạng và thử lại</div>
       <button class="retry-btn" onclick="window.location.reload()">Thử lại</button>
@@ -171,7 +172,47 @@ export async function loadCountries() {
 export function loadFavorites() {
   const f = getFavs()
   const items = Object.entries(f).map(([slug, v]) => ({ slug, name: v.name, thumb: v.thumb, year: v.year, origin: v.origin, episode: '' }))
-  renderLocalList(items, '♥ Yêu Thích')
+  renderLocalList(items, 'Yêu Thích')
+}
+
+let currentProfileTab = 'favorites'
+export function loadProfile(tab = currentProfileTab) {
+  currentProfileTab = tab === 'history' ? 'history' : 'favorites'
+  const container = $('#screen-list')
+  const favs = Object.entries(getFavs()).map(([slug, v]) => ({ slug, name: v.name, thumb: v.thumb, year: v.year, origin: v.origin, episode: '' }))
+  const hist = Object.entries(getHist())
+    .sort((a, b) => (b[1].at || 0) - (a[1].at || 0))
+    .map(([slug, v]) => ({ slug, name: v.name, thumb: v.thumb, year: v.year, origin: v.origin, episode: v.episode || '' }))
+  const items = currentProfileTab === 'history' ? hist : favs
+  const apiSource = getApiSource().toUpperCase()
+  const thumbsLabel = store.noThumb ? 'Ảnh bìa: Tắt' : 'Ảnh bìa: Bật'
+
+  let html = `<div class="profile-hub">
+    <div class="profile-actions">
+      <button class="profile-pill" id="profile-thumb-btn">${ICONS.image}<span>${thumbsLabel}</span></button>
+      <button class="profile-pill" id="profile-api-btn">${ICONS.globe}<span>Nguồn: ${sanitize(apiSource)}</span></button>
+      <button class="profile-pill" id="profile-update-btn">${ICONS.download}<span>Kiểm tra cập nhật</span></button>
+      <a class="profile-pill" href="https://github.com/thichcode/iptvweb/releases/latest/download/WebPhim.apk" target="_blank" rel="noopener">${ICONS.download}<span>Tải APK</span></a>
+    </div>
+    <div class="profile-tabs" role="tablist">
+      <button class="profile-tab-btn${currentProfileTab === 'favorites' ? ' active' : ''}" data-tab="favorites" role="tab">${ICONS.star}<span>Yêu thích (${favs.length})</span></button>
+      <button class="profile-tab-btn${currentProfileTab === 'history' ? ' active' : ''}" data-tab="history" role="tab">${ICONS.history}<span>Lịch sử (${hist.length})</span></button>
+    </div>`
+
+  if (!items.length) {
+    html += renderEmptyState(
+      currentProfileTab === 'history' ? 'Chưa có lịch sử xem' : 'Chưa có phim yêu thích',
+      'Phim bạn xem hoặc đánh dấu sẽ hiện tại đây.'
+    )
+  } else {
+    html += '<div class="local-list movie-grid">'
+    for (const m of items) html += renderMovieCard(m)
+    html += '</div>'
+  }
+  html += '</div>'
+  container.innerHTML = html
+  store.listItems = items
+  store.listType = currentProfileTab === 'history' ? 'Đã Xem' : 'Yêu Thích'
 }
 
 export function loadHistory() {
@@ -192,7 +233,7 @@ export function renderExploreScreen(categories = [], countries = []) {
   ]
   let html = `<div class="explore-wrap">
     <div class="explore-section">
-      <h2 class="explore-title">🎬 Danh Mục Phim</h2>
+      <h2 class="explore-title">${ICONS.film}<span>Danh Mục Phim</span></h2>
       <div class="chip-grid">
         ${defaultTypes.map(t => `<button class="explore-chip type-chip" data-type="${t.slug}">${sanitize(t.name)}</button>`).join('')}
       </div>
@@ -200,7 +241,7 @@ export function renderExploreScreen(categories = [], countries = []) {
 
   if (categories && categories.length) {
     html += `<div class="explore-section">
-      <h2 class="explore-title">🎭 Thể Loại Phim</h2>
+      <h2 class="explore-title">${ICONS.grid}<span>Thể Loại Phim</span></h2>
       <div class="chip-grid">
         ${categories.map(c => `<button class="explore-chip sub-item" data-slug="${sanitizeAttr(c.slug)}">${sanitize(c.name)}</button>`).join('')}
       </div>
@@ -209,7 +250,7 @@ export function renderExploreScreen(categories = [], countries = []) {
 
   if (countries && countries.length) {
     html += `<div class="explore-section">
-      <h2 class="explore-title">🌍 Quốc Gia</h2>
+      <h2 class="explore-title">${ICONS.globe}<span>Quốc Gia</span></h2>
       <div class="chip-grid">
         ${countries.map(c => `<button class="explore-chip sub-item" data-slug="${sanitizeAttr(c.slug)}">${sanitize(c.name)}</button>`).join('')}
       </div>

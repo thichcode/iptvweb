@@ -4,7 +4,7 @@ import { renderHome, handleHomeClick, loadHomeData, resetHomeFocus, navigateHome
 import {
   renderMovieList, renderSubList, renderSearchInput, renderLocalList,
   loadMovieList, loadCategories, loadCountries, loadFavorites, loadHistory,
-  loadExplore, handleListClick, limitRenderedItems
+  loadExplore, loadProfile, handleListClick, limitRenderedItems
 } from './screens/list.js'
 import { loadDetail, handleDetailClick } from './screens/detail.js'
 import { playEpisode, exitPlayer, togglePlay, seek, seekTo, showOverlay, openWatchPanel, isWatchPanelOpen, watchPanelMove, watchPanelSelect } from './screens/player.js'
@@ -12,6 +12,7 @@ import { checkUpdate, showUpdateModal, initUpdateChecker } from './update.js'
 import { searchLocal } from './data.js'
 import { checkApiHealth, getApiSource, nextApiSource, setApiSource } from './api.js'
 import { showKeyboard, hideKeyboard } from './keyboard.js'
+import { ICONS } from './icons.js'
 
 let overlayTimer = null
 let homeToolbarIdx = -1
@@ -66,10 +67,10 @@ function clearHomeToolbar(items) {
 function buildShell() {
   document.getElementById('app').innerHTML = `
     <div class="header">
-      <span id="header-back" class="header-back" style="display:none">←</span>
+      <button id="header-back" class="header-back" style="display:none" aria-label="Quay lại">${ICONS.arrowLeft}</button>
       <h1 id="header-title"><span>Web</span>Phim</h1>
       <nav class="top-nav" aria-label="Điều hướng chính">
-        <button class="top-nav-btn active" data-nav="home">⌂ Trang chủ</button>
+        <button class="top-nav-btn active" data-nav="home">${ICONS.home}<span>Trang chủ</span></button>
         <button class="top-nav-btn" data-nav="phim-moi-cap-nhat">Phim Mới</button>
         <button class="top-nav-btn" data-nav="phim-le">Phim Lẻ</button>
         <button class="top-nav-btn" data-nav="phim-bo">Phim Bộ</button>
@@ -80,12 +81,12 @@ function buildShell() {
         <a class="top-nav-btn apk-nav-link" href="https://github.com/thichcode/iptvweb/releases/latest/download/WebPhim.apk" target="_blank" rel="noopener">Tải APK</a>
       </nav>
       <div class="header-search">
-        <input id="header-search-input" type="search" placeholder="Tìm phim..." aria-label="Tìm phim">
-        <button id="header-search-btn" aria-label="Tìm kiếm">⌕</button>
+        <input id="header-search-input" type="search" placeholder="Tìm phim... (/)" aria-label="Tìm phim">
+        <button id="header-search-btn" aria-label="Tìm kiếm">${ICONS.search}</button>
       </div>
       
       <button class="api-toggle-btn" id="api-toggle-btn" aria-label="Chọn API"><span class="api-dot pending"></span><span id="api-toggle-label">API: Proxy</span></button>
-      <button class="settings-btn" id="thumb-btn" aria-label="Bật/tắt ảnh">🖼</button>
+      <button class="settings-btn" id="thumb-btn" aria-label="Bật/tắt ảnh">${ICONS.image}</button>
       <span class="hint" id="header-hint"></span>
     </div>
     <div id="screen-home" class="screen active"></div>
@@ -93,9 +94,9 @@ function buildShell() {
     <div id="screen-detail" class="screen"></div>
     <div id="player-wrap">
       <video id="player" playsinline></video>
-      <div id="player-center-btn">▶</div>
-      <div id="player-exit-btn">✕</div>
-      <div id="player-fs-btn">⛶</div>
+      <button id="player-center-btn" aria-label="Phát / Tạm dừng">${ICONS.play}</button>
+      <button id="player-exit-btn" aria-label="Thoát trình phát">${ICONS.close}</button>
+      <button id="player-fs-btn" aria-label="Toàn màn hình">${ICONS.maximize}</button>
       <div id="player-ui">
         <div id="player-overlay">
           <div class="p-title" id="p-title"></div>
@@ -109,10 +110,10 @@ function buildShell() {
       </div>
     </div>
     <div class="bottom-bar" id="bottom-bar">
-      <div class="nav-btn active" id="nav-home" data-nav="home" role="button" aria-label="Trang chủ">⌂ <span class="label">Trang chủ</span></div>
-      <div class="nav-btn" id="nav-explore" data-nav="explore" role="button" aria-label="Khám phá">🧭 <span class="label">Khám phá</span></div>
-      <div class="nav-btn" id="nav-search" data-nav="search" role="button" aria-label="Tìm kiếm">⌕ <span class="label">Tìm kiếm</span></div>
-      <div class="nav-btn" id="nav-profile" data-nav="profile" role="button" aria-label="Cá nhân">👤 <span class="label">Cá nhân</span></div>
+      <div class="nav-btn active" id="nav-home" data-nav="home" role="button" tabindex="0" aria-label="Trang chủ">${ICONS.home}<span class="label">Trang chủ</span></div>
+      <div class="nav-btn" id="nav-explore" data-nav="explore" role="button" tabindex="0" aria-label="Khám phá">${ICONS.compass}<span class="label">Khám phá</span></div>
+      <div class="nav-btn" id="nav-search" data-nav="search" role="button" tabindex="0" aria-label="Tìm kiếm">${ICONS.search}<span class="label">Tìm kiếm</span></div>
+      <div class="nav-btn" id="nav-profile" data-nav="profile" role="button" tabindex="0" aria-label="Cá nhân">${ICONS.user}<span class="label">Cá nhân</span></div>
     </div>`
 }
 
@@ -536,12 +537,32 @@ function handleClick(e) {
     return
   }
 
-  if (e.target.closest('#thumb-btn')) {
-    const thumbsOn = !store.noThumb
-    store.noThumb = thumbsOn
-    document.body.classList.toggle('text-mode', thumbsOn)
-    try { localStorage.setItem('wp_thumbs_on', thumbsOn ? '' : '1') } catch {}
-    showToast(thumbsOn ? 'Đã tắt ảnh' : 'Đã bật ảnh')
+  if (e.target.closest('#thumb-btn') || e.target.closest('#profile-thumb-btn')) {
+    const nextNoThumb = !store.noThumb
+    store.noThumb = nextNoThumb
+    document.body.classList.toggle('text-mode', nextNoThumb)
+    try { localStorage.setItem('wp_thumbs_on', nextNoThumb ? '0' : '1') } catch {}
+    showToast(nextNoThumb ? 'Đã tắt ảnh' : 'Đã bật ảnh')
+    if (e.target.closest('#profile-thumb-btn')) loadProfile()
+    return
+  }
+
+  if (e.target.closest('#profile-api-btn')) {
+    setApiSource(nextApiSource())
+    updateApiToggle()
+    loadProfile()
+    loadHomeData()
+    return
+  }
+
+  if (e.target.closest('#profile-update-btn')) {
+    checkUpdate(true)
+    return
+  }
+
+  const profTab = e.target.closest('.profile-tab-btn')
+  if (profTab) {
+    loadProfile(profTab.dataset.tab)
     return
   }
 
@@ -680,9 +701,9 @@ function detectTV() {
 
 function init() {
   initPlatform()
-  // images off by default for everyone; a user who toggles them on is saved
-  let thumbsOn = false
-  try { thumbsOn = localStorage.getItem('wp_thumbs_on') === '1' } catch {}
+  // images on by default for Pro Max visual quality; auto-falls back to text-mode on 3 CDN failures
+  let thumbsOn = true
+  try { if (localStorage.getItem('wp_thumbs_on') === '0') thumbsOn = false } catch {}
   store.noThumb = !thumbsOn
   document.body.classList.toggle('text-mode', !thumbsOn)
   history.pushState(null, null, location.href)
@@ -726,9 +747,9 @@ function init() {
     if (inp) inp.focus()
   })
   $('#nav-profile')?.addEventListener('click', () => {
-    loadFavorites()
+    loadProfile()
     switchScreenLocal('list')
-    setHeader('Yêu Thích & Lịch Sử', '')
+    setHeader('Cá Nhân', '')
     updateBottomNav('profile')
   })
 
